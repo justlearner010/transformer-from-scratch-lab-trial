@@ -76,8 +76,10 @@ uv run python labs/week-01/run_grade.py
 如果你希望把学习过程变成可恢复的主动练习闭环，直接运行：
 
 ```bash
-uv run learning-os agent week-01
+learning week-01
 ```
+
+`learning` 是本机配置好的学习入口；它会自动进入课程目录并启动对应周的 Agent。
 
 无需创建或切换分支。首次启动时，系统会在
 `homework_answer/week-01/` 放好 Gate 0–6 的独立作答模板；每份模板只写明

@@ -31,7 +31,7 @@ LearnerState                    从 Ledger 重放得到的缓存视图
 
 ```bash
 uv sync --group dev
-uv run learning-os agent week-01
+learning week-01
 ```
 
 Agent 自动新建或恢复 session。完成它显示的作答文件后，由学生本人执行：
