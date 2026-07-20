@@ -48,6 +48,8 @@ def _result_raw(result: CriterionResult) -> dict[str, object]:
         "failed_node": result.failed_node,
         "failure_mode": result.failure_mode.value if result.failure_mode else None,
         "reason": result.reason,
+        "matched_reference_fact_ids": list(result.matched_reference_fact_ids),
+        "missing_reference_fact_ids": list(result.missing_reference_fact_ids),
     }
 
 
@@ -79,6 +81,12 @@ class EvaluationRegistry:
                     else None
                 ),
                 reason=str(item.get("reason", "")),
+                matched_reference_fact_ids=tuple(
+                    str(value) for value in item.get("matched_reference_fact_ids", [])
+                ),
+                missing_reference_fact_ids=tuple(
+                    str(value) for value in item.get("missing_reference_fact_ids", [])
+                ),
             )
             for item in row["results"]
         )

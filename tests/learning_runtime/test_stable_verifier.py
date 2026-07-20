@@ -63,11 +63,54 @@ def passed_payload() -> dict[str, object]:
                 "criterion_id": "shape-bridge-complete",
                 "status": "passed",
                 "reason": "shape 与 K.T 解释满足标准",
-                "evidence_quotes": ["K.T 交换 K 的最后两个维度"],
+                "matched_reference_fact_ids": [
+                    "qkv-shapes",
+                    "key-transpose-shape",
+                    "score-shape",
+                    "attention-output-shape",
+                    "key-transpose-mechanism",
+                ],
+                "missing_reference_fact_ids": [],
                 "failure_mode": None,
             }
         ]
     }
+
+
+def test_semantic_fact_match_does_not_require_a_verbatim_student_quote(
+    tmp_path: Path,
+) -> None:
+    paraphrased_request = replace(
+        request(),
+        answer_text=(
+            "三组投影都是三行两列。把 K 转置后，"
+            "Query 才能和每个 Key 做点积，得到 token 间的匹配分数。"
+        ),
+    )
+    payload = {
+        "criteria": [{
+            "criterion_id": "shape-bridge-complete",
+            "status": "passed",
+            "reason": "学生用不同措辞覆盖了全部参考事实。",
+            "matched_reference_fact_ids": [
+                "qkv-shapes",
+                "key-transpose-shape",
+                "score-shape",
+                "attention-output-shape",
+                "key-transpose-mechanism",
+            ],
+            "missing_reference_fact_ids": [],
+            "failure_mode": None,
+        }],
+    }
+    service = StableVerificationService(
+        EvaluationRegistry(EventLedger(tmp_path / "events.jsonl")),
+        SequenceVerifier([payload]),
+    )
+
+    record = service.evaluate(paraphrased_request)
+
+    assert record.results[0].status is CriterionStatus.PASSED
 
 
 def test_same_evaluation_key_calls_verifier_once_and_reuses_result(
@@ -98,7 +141,7 @@ def test_rubric_version_changes_evaluation_key(tmp_path: Path) -> None:
     )
 
     first = service.evaluate(request())
-    second = service.evaluate(request(replace(RUBRIC, version=2)))
+    second = service.evaluate(request(replace(RUBRIC, version=RUBRIC.version + 1)))
 
     assert verifier.calls == 2
     assert first.evaluation_key != second.evaluation_key

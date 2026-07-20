@@ -29,7 +29,11 @@ class FakeCompletions:
                 "criterion_id": "shape-bridge-complete",
                 "status": "passed",
                 "reason": "meets rubric",
-                "evidence_quotes": ["K.T 交换维度"],
+                "matched_reference_fact_ids": [
+                    "qkv-shapes", "key-transpose-shape", "score-shape",
+                    "attention-output-shape", "key-transpose-mechanism",
+                ],
+                "missing_reference_fact_ids": [],
                 "failure_mode": None,
             }]
         }

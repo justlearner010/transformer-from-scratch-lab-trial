@@ -1,10 +1,30 @@
 rubrics:
   - rubric_id: week-01-gate-0-rubric
-    version: 1
+    version: 2
     gate_id: week-01-gate-0
     criteria:
       - criterion_id: shape-bridge-complete
         standard: 学生必须给出 Q、K、V、QK^T、weights、weights@V 的闭合 shape 链，并解释 K.T。
+        reference_answer: >-
+          在本 Gate 的约定中，X、Q、K、V 的 shape 均为 (3, 2)；K.T 为 (2, 3)；
+          Q @ K.T（scores）与 weights 均为 (3, 3)；weights @ V 为 (3, 2)。
+          K.T 让 Q 的特征维度与 K 的特征维度可做点积，从而得到每个 query 对所有 key 的匹配分数。
+        reference_facts:
+          - fact_id: qkv-shapes
+            expected: Q、K、V 的 shape 均为 (3, 2)。
+            required: true
+          - fact_id: key-transpose-shape
+            expected: K.T 的 shape 为 (2, 3)。
+            required: true
+          - fact_id: score-shape
+            expected: Q @ K.T（scores）的 shape 为 (3, 3)。
+            required: true
+          - fact_id: attention-output-shape
+            expected: weights 为 (3, 3)，weights @ V 为 (3, 2)。
+            required: true
+          - fact_id: key-transpose-mechanism
+            expected: K.T 使 Q 与 K 能按特征维度点积，形成 query 对 key 的匹配分数。
+            required: true
         passed_when:
           - 所有 shape 在同一组符号约定下闭合
           - K.T 的转置维度和语义解释一致

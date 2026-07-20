@@ -15,13 +15,14 @@ def test_gate_zero_has_one_versioned_matching_criterion() -> None:
     rubric = load_rubric(ROOT, gate)
 
     assert gate.rubric_ref == "course-manifests/rubrics/week-01.yaml"
-    assert gate.rubric_version == 1
+    assert gate.rubric_version == 2
     assert rubric.rubric_id == "week-01-gate-0-rubric"
-    assert rubric.version == 1
+    assert rubric.version == 2
     assert tuple(item.criterion_id for item in rubric.criteria) == (
         "shape-bridge-complete",
     )
     assert rubric.content_hash.startswith("sha256:")
+    assert rubric.criteria[0].reference_facts[0].fact_id == "qkv-shapes"
 
 
 def test_gate_without_rubric_is_unavailable() -> None:

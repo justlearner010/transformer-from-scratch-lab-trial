@@ -5,7 +5,11 @@ from pathlib import Path
 import yaml
 
 from learning_runtime.schemas import GateDefinition
-from learning_runtime.verification.models import RubricCriterion, VersionedRubric
+from learning_runtime.verification.models import (
+    ReferenceFact,
+    RubricCriterion,
+    VersionedRubric,
+)
 
 
 class RubricError(ValueError):
@@ -31,6 +35,16 @@ def load_rubric(repo_root: Path, gate: GateDefinition) -> VersionedRubric:
         RubricCriterion(
             criterion_id=str(item.get("criterion_id", "")),
             standard=str(item.get("standard", "")),
+            reference_answer=str(item.get("reference_answer", "")),
+            reference_facts=tuple(
+                ReferenceFact(
+                    fact_id=str(fact.get("fact_id", "")),
+                    expected=str(fact.get("expected", "")),
+                    required=bool(fact.get("required", False)),
+                )
+                for fact in item.get("reference_facts", [])
+                if isinstance(fact, dict)
+            ),
             passed_when=tuple(str(value) for value in item.get("passed_when", [])),
             failed_when=tuple(str(value) for value in item.get("failed_when", [])),
             insufficient_when=tuple(
@@ -47,8 +61,22 @@ def load_rubric(repo_root: Path, gate: GateDefinition) -> VersionedRubric:
     if actual != expected or len(actual) != len(criteria):
         raise RubricError(f"rubric criterion mismatch for {gate.gate_id}")
     for item in criteria:
-        if not all((item.standard, item.passed_when, item.failed_when, item.insufficient_when)):
+        if not all((
+            item.standard,
+            item.reference_answer,
+            item.reference_facts,
+            item.passed_when,
+            item.failed_when,
+            item.insufficient_when,
+        )):
             raise RubricError(f"incomplete rubric criterion: {item.criterion_id}")
+        fact_ids = [fact.fact_id for fact in item.reference_facts]
+        if (
+            not all(fact_ids)
+            or len(fact_ids) != len(set(fact_ids))
+            or not any(fact.required for fact in item.reference_facts)
+        ):
+            raise RubricError(f"invalid reference facts: {item.criterion_id}")
         if not set(item.allowed_failure_modes) <= {"reinforce", "diagnose"}:
             raise RubricError(f"unsupported failure mode: {item.criterion_id}")
     canonical = json.dumps(row, ensure_ascii=False, sort_keys=True).encode()

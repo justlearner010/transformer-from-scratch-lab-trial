@@ -34,8 +34,8 @@ class SiliconFlowVerifier:
         self.identity = VerifierIdentity(
             provider="siliconflow",
             model=model,
-            prompt_version="gate-rubric-v1",
-            schema_version="criterion-json-v1",
+            prompt_version="gate-rubric-v2",
+            schema_version="criterion-json-v2",
             settings={
                 "temperature": 0,
                 "enable_thinking": False,
@@ -57,8 +57,10 @@ class SiliconFlowVerifier:
     def verify(self, request: VerificationRequest) -> RawVerificationResponse:
         prompt = {
             "instruction": (
-                "Evaluate only the supplied rubric criteria. Output JSON only. "
-                "Never output gate_status, recommendation, target_gate, or evidence_refs."
+                "Evaluate only the supplied rubric criteria against the course-author "
+                "reference answer and reference facts. Accept equivalent wording, order, "
+                "and formatting from the student. Output JSON only. Never output "
+                "gate_status, recommendation, target_gate, or evidence_refs."
             ),
             "rubric": {
                 "rubric_id": request.rubric.rubric_id,
@@ -67,6 +69,15 @@ class SiliconFlowVerifier:
                     {
                         "criterion_id": item.criterion_id,
                         "standard": item.standard,
+                        "reference_answer": item.reference_answer,
+                        "reference_facts": [
+                            {
+                                "fact_id": fact.fact_id,
+                                "expected": fact.expected,
+                                "required": fact.required,
+                            }
+                            for fact in item.reference_facts
+                        ],
                         "passed_when": list(item.passed_when),
                         "failed_when": list(item.failed_when),
                         "insufficient_when": list(item.insufficient_when),
@@ -81,7 +92,8 @@ class SiliconFlowVerifier:
                     "criterion_id": "string",
                     "status": "passed | failed | insufficient_evidence",
                     "reason": "string",
-                    "evidence_quotes": ["exact quote from answer"],
+                    "matched_reference_fact_ids": ["fact_id"],
+                    "missing_reference_fact_ids": ["fact_id"],
                     "failure_mode": "reinforce | diagnose | null",
                 }]
             },

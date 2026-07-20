@@ -61,7 +61,7 @@ def test_agent_open_always_prefixes_trusted_format_requirements(student_repo):
 
 class PayloadVerifier:
     identity = VerifierIdentity(
-        "fixture", "fixture", "gate-rubric-v1", "criterion-json-v1",
+        "fixture", "fixture", "gate-rubric-v2", "criterion-json-v2",
         {"temperature": 0},
     )
 
@@ -70,14 +70,18 @@ class PayloadVerifier:
             "criterion_id": "shape-bridge-complete",
             "status": "passed",
             "reason": "meets rubric",
-            "evidence_quotes": ["K.T 交换 K 的最后两个维度"],
+            "matched_reference_fact_ids": [
+                "qkv-shapes", "key-transpose-shape", "score-shape",
+                "attention-output-shape", "key-transpose-mechanism",
+            ],
+            "missing_reference_fact_ids": [],
             "failure_mode": None,
         }]}, "fixture-response", "fixture", {})
 
 
 class DiagnosisVerifier:
     identity = VerifierIdentity(
-        "fixture", "fixture", "gate-rubric-v1", "criterion-json-v1",
+        "fixture", "fixture", "gate-rubric-v2", "criterion-json-v2",
         {"temperature": 0},
     )
 
@@ -86,14 +90,18 @@ class DiagnosisVerifier:
             "criterion_id": "shape-bridge-complete",
             "status": "failed",
             "reason": "K.T 的作用尚未解释，且 shape 链需要重查。",
-            "evidence_quotes": ["K.T 交换 K 的最后两个维度"],
+            "matched_reference_fact_ids": ["qkv-shapes"],
+            "missing_reference_fact_ids": [
+                "key-transpose-shape", "score-shape",
+                "attention-output-shape", "key-transpose-mechanism",
+            ],
             "failure_mode": "diagnose",
         }]}, "diagnosis-response", "fixture", {})
 
 
 class InvalidOutputVerifier:
     identity = VerifierIdentity(
-        "fixture", "fixture", "gate-rubric-v1", "criterion-json-v1",
+        "fixture", "fixture", "gate-rubric-v2", "criterion-json-v2",
         {"temperature": 0},
     )
 

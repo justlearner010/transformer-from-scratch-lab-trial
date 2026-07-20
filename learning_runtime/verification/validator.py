@@ -17,7 +17,8 @@ CRITERION_KEYS = {
     "criterion_id",
     "status",
     "reason",
-    "evidence_quotes",
+    "matched_reference_fact_ids",
+    "missing_reference_fact_ids",
     "failure_mode",
 }
 
@@ -57,12 +58,28 @@ def _validate_response(
             status = CriterionStatus(str(value["status"]))
         except ValueError as error:
             raise VerificationOutputError("invalid criterion status") from error
-        quotes = value["evidence_quotes"]
-        if not isinstance(quotes, list) or not all(isinstance(item, str) for item in quotes):
-            raise VerificationOutputError("evidence_quotes must be strings")
-        if status is not CriterionStatus.INSUFFICIENT_EVIDENCE:
-            if not quotes or any(quote not in request.answer_text for quote in quotes):
-                raise VerificationOutputError("evidence quote is not in committed answer")
+        matched = value["matched_reference_fact_ids"]
+        missing = value["missing_reference_fact_ids"]
+        if not all(
+            isinstance(items, list) and all(isinstance(item, str) for item in items)
+            for items in (matched, missing)
+        ):
+            raise VerificationOutputError("reference fact ids must be string lists")
+        if len(matched) != len(set(matched)) or len(missing) != len(set(missing)):
+            raise VerificationOutputError("reference fact ids must not repeat")
+        fact_ids = {fact.fact_id for fact in expected[criterion_id].reference_facts}
+        required_fact_ids = {
+            fact.fact_id for fact in expected[criterion_id].reference_facts if fact.required
+        }
+        if not set(matched) <= fact_ids or not set(missing) <= fact_ids:
+            raise VerificationOutputError("unknown reference fact id")
+        if set(matched) & set(missing):
+            raise VerificationOutputError("reference facts cannot be both matched and missing")
+        if status is CriterionStatus.PASSED:
+            if set(missing) or not required_fact_ids <= set(matched):
+                raise VerificationOutputError("passed criterion must match every required reference fact")
+        elif not missing:
+            raise VerificationOutputError("non-passed criterion must identify missing reference facts")
         mode_raw = value["failure_mode"]
         failure_mode = None
         if mode_raw is not None:
@@ -82,6 +99,8 @@ def _validate_response(
                 failed_node=(request.gate_id if status is CriterionStatus.FAILED else None),
                 failure_mode=failure_mode,
                 reason=str(value["reason"]),
+                matched_reference_fact_ids=tuple(matched),
+                missing_reference_fact_ids=tuple(missing),
             )
         )
     if seen != set(expected):

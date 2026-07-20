@@ -103,7 +103,7 @@ gates:
     rollback_target: week-00-review
     escalation_conditions: [前置证据冲突, Week 0 产物不可访问]
     rubric_ref: course-manifests/rubrics/week-01.yaml
-    rubric_version: 1
+    rubric_version: 2
     submission:
       artifact_path: homework_answer/week-01/gate-00.md
       required_sections:

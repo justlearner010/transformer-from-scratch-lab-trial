@@ -145,6 +145,8 @@ class CriterionResult:
     failed_node: str | None = None
     failure_mode: Recommendation | None = None
     reason: str = ""
+    matched_reference_fact_ids: tuple[str, ...] = ()
+    missing_reference_fact_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

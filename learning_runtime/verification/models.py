@@ -5,9 +5,18 @@ from learning_runtime.schemas import CriterionResult
 
 
 @dataclass(frozen=True)
+class ReferenceFact:
+    fact_id: str
+    expected: str
+    required: bool
+
+
+@dataclass(frozen=True)
 class RubricCriterion:
     criterion_id: str
     standard: str
+    reference_answer: str
+    reference_facts: tuple[ReferenceFact, ...]
     passed_when: tuple[str, ...]
     failed_when: tuple[str, ...]
     insufficient_when: tuple[str, ...]
