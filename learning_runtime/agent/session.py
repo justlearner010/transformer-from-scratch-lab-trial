@@ -98,14 +98,22 @@ class AgentSession:
             )
         try:
             receipt = self.runtime.evaluate_current(self.verifier)
-        except (
-            EvaluationConflictError,
-            VerificationOutputError,
-            VerificationProviderError,
-        ) as error:
+        except VerificationOutputError:
             return AgentTurn(
-                "判定未完成，状态保持 evidence_pending；恢复后输入 /retry。"
-                f"错误类型：{type(error).__name__}"
+                "这次没有得到可用的判定结果，不代表你的作答错误。\n"
+                "你不需要修改答案；系统已记录诊断信息供维护者排查。\n"
+                "下一步：输入 /retry 重试一次。"
+            )
+        except VerificationProviderError:
+            return AgentTurn(
+                "判定服务暂时没有返回结果，不代表你的作答错误。\n"
+                "你不需要修改答案；系统已记录诊断信息供维护者排查。\n"
+                "下一步：稍后输入 /retry 重试一次。"
+            )
+        except EvaluationConflictError:
+            return AgentTurn(
+                "系统发现同一份作答存在相互矛盾的判定记录，不代表你的作答错误。\n"
+                "请不要修改答案；系统已记录诊断信息供维护者排查。"
             )
         return self._present(
             PresentationKind.FEEDBACK,

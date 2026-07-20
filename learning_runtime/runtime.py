@@ -14,6 +14,7 @@ from learning_runtime.schemas import (
 )
 from learning_runtime.state_machine import LearningStateMachine
 from learning_runtime.storage.event_ledger import EventLedger
+from learning_runtime.storage.diagnostics import DiagnosticLog
 from learning_runtime.storage.learner_state import replay_state
 from learning_runtime.workspace.answer_workspace import AnswerWorkspace
 from learning_runtime.workspace.git_guard import GitGuard
@@ -22,8 +23,8 @@ from learning_runtime.verification.models import (
     VerificationAttachment,
     VerificationRequest,
 )
-from learning_runtime.verification.protocol import Verifier
-from learning_runtime.verification.registry import EvaluationRegistry
+from learning_runtime.verification.protocol import Verifier, VerificationProviderError
+from learning_runtime.verification.registry import EvaluationConflictError, EvaluationRegistry
 from learning_runtime.verification.rubric import load_rubric
 from learning_runtime.verification.service import StableVerificationService
 from learning_runtime.verification.validator import VerificationOutputError
@@ -49,6 +50,7 @@ class LearningRuntime:
 
     def __init__(self, repo_root: Path, runtime_dir: Path) -> None:
         self.repo_root = repo_root.resolve()
+        self.runtime_dir = runtime_dir.resolve()
         self.ledger = EventLedger(runtime_dir / "events.jsonl")
 
     def start_session(self, phase: str) -> ActionContract:
@@ -235,16 +237,12 @@ class LearningRuntime:
             record = StableVerificationService(
                 EvaluationRegistry(self.ledger), verifier
             ).evaluate(request)
-        except VerificationOutputError as error:
-            self.ledger.append(
-                "verification_failed",
-                {
-                    "gate_id": gate.gate_id,
-                    "evidence_id": request.evidence_id,
-                    "error_type": type(error).__name__,
-                },
-                (request.evidence_id,),
-            )
+        except (
+            VerificationOutputError,
+            VerificationProviderError,
+            EvaluationConflictError,
+        ) as error:
+            self._record_verification_failure(request, error)
             raise
 
         evaluating = LearningStateMachine(manifest).transition(
@@ -290,4 +288,43 @@ class LearningRuntime:
         return load_manifest(
             self.repo_root / "course-manifests/week-01.yaml",
             self.repo_root,
+        )
+
+    def _record_verification_failure(
+        self, request: VerificationRequest, error: Exception
+    ) -> None:
+        if isinstance(error, VerificationOutputError):
+            error_code = "verification_output_contract"
+        elif isinstance(error, VerificationProviderError):
+            error_code = "verification_provider_unavailable"
+        elif isinstance(error, EvaluationConflictError):
+            error_code = "verification_record_conflict"
+        else:
+            raise AssertionError(f"unexpected verification error: {type(error).__name__}")
+        raw = (
+            error.raw_response
+            if isinstance(error, VerificationOutputError)
+            else None
+        )
+        diagnostic = DiagnosticLog(self.runtime_dir).write_verification_failure(
+            request=request,
+            error_code=error_code,
+            error=error,
+            raw=raw,
+        )
+        try:
+            diagnostic_path = diagnostic.relative_to(self.repo_root).as_posix()
+        except ValueError:
+            diagnostic_path = diagnostic.as_posix()
+        self.ledger.append(
+            "verification_failed",
+            {
+                "gate_id": request.gate_id,
+                "evidence_id": request.evidence_id,
+                "error_code": error_code,
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "diagnostic_path": diagnostic_path,
+            },
+            (request.evidence_id,),
         )

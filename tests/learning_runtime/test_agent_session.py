@@ -91,6 +91,21 @@ class DiagnosisVerifier:
         }]}, "diagnosis-response", "fixture", {})
 
 
+class InvalidOutputVerifier:
+    identity = VerifierIdentity(
+        "fixture", "fixture", "gate-rubric-v1", "criterion-json-v1",
+        {"temperature": 0},
+    )
+
+    def verify(self, request):
+        return RawVerificationResponse(
+            {"criteria": [], "unexpected": "field"},
+            "invalid-output-response",
+            "fixture",
+            {},
+        )
+
+
 def prepared_agent_session(student_repo, verifier, presenter=None):
     git(student_repo, "switch", "-c", "learner/test/week-01")
     runtime = LearningRuntime(student_repo, student_repo / ".learning-os")
@@ -163,6 +178,18 @@ def test_repeat_submit_explains_the_student_next_step(student_repo):
     assert "已经提交过" in repeated.text
     assert "/retry" in repeated.text
     assert "evidence_pending" not in repeated.text
+
+
+def test_invalid_verifier_output_does_not_blame_the_student(student_repo):
+    runtime, session = prepared_agent_session(student_repo, InvalidOutputVerifier())
+    complete_and_commit(student_repo)
+
+    turn = session.handle("/submit")
+
+    assert runtime.get_state().gate_status.value == "evidence_pending"
+    assert "不代表你的作答错误" in turn.text
+    assert "不需要修改答案" in turn.text
+    assert "/retry" in turn.text
 
 
 def test_revise_reopens_a_diagnosis_without_discarding_attempt_evidence(student_repo):

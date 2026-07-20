@@ -7,6 +7,10 @@ from learning_runtime.verification.models import RawVerificationResponse, Verifi
 class VerificationOutputError(ValueError):
     """Raised when provider output exceeds or violates the criterion contract."""
 
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.raw_response: RawVerificationResponse | None = None
+
 
 TOP_LEVEL_KEYS = {"criteria"}
 CRITERION_KEYS = {
@@ -19,6 +23,18 @@ CRITERION_KEYS = {
 
 
 def validate_response(
+    raw: RawVerificationResponse, request: VerificationRequest
+) -> tuple[CriterionResult, ...]:
+    try:
+        return _validate_response(raw, request)
+    except VerificationOutputError as error:
+        # Keep the provider result attached only while this local evaluation
+        # unwinds. The runtime decides whether to write a local diagnostic.
+        error.raw_response = raw
+        raise
+
+
+def _validate_response(
     raw: RawVerificationResponse, request: VerificationRequest
 ) -> tuple[CriterionResult, ...]:
     payload = raw.payload

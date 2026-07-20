@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import subprocess
 
@@ -8,6 +9,8 @@ from learning_runtime.runtime import LearningRuntime
 from learning_runtime.schemas import GateStatus
 from learning_runtime.storage.event_ledger import EventLedger
 from learning_runtime.verification.models import RawVerificationResponse
+from learning_runtime.verification.protocol import VerificationProviderError
+from learning_runtime.verification.siliconflow import SiliconFlowResponseError
 from learning_runtime.verification.validator import VerificationOutputError
 
 
@@ -97,4 +100,32 @@ def test_agent_state_field_cannot_change_pending_state(student_repo: Path) -> No
         runtime.evaluate_current(PayloadVerifier(payload))
 
     assert runtime.get_state().gate_status is GateStatus.EVIDENCE_PENDING
-    assert runtime.ledger.read()[-1].event_type == "verification_failed"
+    failure = runtime.ledger.read()[-1]
+    assert failure.event_type == "verification_failed"
+    assert failure.payload["error_code"] == "verification_output_contract"
+    assert failure.payload["error_message"] == "invalid top-level verification fields"
+
+    diagnostic = student_repo / failure.payload["diagnostic_path"]
+    content = json.loads(diagnostic.read_text(encoding="utf-8"))
+    assert content["error_message"] == "invalid top-level verification fields"
+    assert content["response"]["response_id"] == "response-1"
+    assert content["response"]["payload"] == payload
+
+
+class ProviderFailureVerifier:
+    identity = PayloadVerifier(passed_payload()).identity
+
+    def verify(self, request):
+        raise SiliconFlowResponseError("provider timed out")
+
+
+def test_provider_failure_is_logged_with_its_category(student_repo: Path) -> None:
+    runtime = prepare(student_repo)
+
+    with pytest.raises(VerificationProviderError, match="timed out"):
+        runtime.evaluate_current(ProviderFailureVerifier())
+
+    failure = runtime.ledger.read()[-1]
+    assert failure.event_type == "verification_failed"
+    assert failure.payload["error_code"] == "verification_provider_unavailable"
+    assert failure.payload["error_message"] == "provider timed out"
