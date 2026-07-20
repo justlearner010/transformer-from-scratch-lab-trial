@@ -20,10 +20,13 @@ template_version: 1
 ## 闭卷答案
 
 <!-- 请独立填写 -->
-- Q,K,V的shape：(3,2)
-- Q@K.T的shape：(3,3)
-- weights的shape:(4,2)
-- weights @ V 的 shape:不知道
+Q = (3, 2)
+K = (3, 2)
+V = (3, 2)
+K.T = (2, 3)
+Q @ K.T = scores = (3, 3)
+weights = (3, 3)
+weights @ V = output = (3, 2)
 
 -score[i,j]中 i和j分别指向
 -i:当前正在生成表示的query位置，也就是“谁在查找信息”
@@ -34,7 +37,9 @@ template_version: 1
 
 <!-- 请独立填写 -->
 K.T: Q@K是没办法相乘的，不满足矩阵运算规则，然后K.T是K的转置矩阵，能使得匹配函数可以得以计算，本质上是为了让Q的每一行和K的每一列进行点乘，寻找匹配度
-
+K.T 把 K 的 shape 从 (3, 2) 变成 (2, 3)，
+这样 Q 的最后一维 2 才能和 K.T 的第一维 2 相乘；
+scores 的每一行对应一个 query 对所有 key 的匹配分数。
 
 ## 手写与其他附件
 

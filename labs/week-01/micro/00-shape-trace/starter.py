@@ -43,7 +43,6 @@ def complete_shape_chain(
         "K":key_shape,
         "V":value_shape,
         "scores":score,
-        "weights": ,
         "output shapes":output_shape
     }
 
