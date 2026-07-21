@@ -23,7 +23,10 @@ def load_rubric(repo_root: Path, gate: GateDefinition) -> VersionedRubric:
     path = (root / gate.rubric_ref).resolve()
     if not path.is_relative_to(root):
         raise RubricError(f"rubric escapes repository: {gate.rubric_ref}")
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise RubricError(f"cannot load rubric {gate.rubric_ref}") from error
     rows = raw.get("rubrics", []) if isinstance(raw, dict) else []
     matches = [row for row in rows if row.get("gate_id") == gate.gate_id]
     if len(matches) != 1:

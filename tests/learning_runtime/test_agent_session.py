@@ -2,6 +2,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import yaml
+
 from learning_runtime.agent.presenter import DeterministicPresenter
 from learning_runtime.agent.session import AgentSession
 from learning_runtime.runtime import LearningRuntime
@@ -197,6 +199,23 @@ def test_invalid_verifier_output_does_not_blame_the_student(student_repo):
     assert runtime.get_state().gate_status.value == "evidence_pending"
     assert "不代表你的作答错误" in turn.text
     assert "不需要修改答案" in turn.text
+    assert "/retry" in turn.text
+
+
+def test_invalid_rubric_configuration_does_not_blame_the_student(student_repo):
+    runtime, session = prepared_agent_session(student_repo, PayloadVerifier())
+    complete_answer_without_commit(student_repo)
+    (student_repo / "course-manifests/rubrics/week-01.yaml").write_text(
+        yaml.safe_dump({"rubrics": []}, allow_unicode=True), encoding="utf-8"
+    )
+    git(student_repo, "add", "homework_answer/week-01")
+    git(student_repo, "commit", "-m", "answer gate zero")
+
+    turn = session.handle("/submit")
+
+    assert runtime.get_state().gate_status.value == "evidence_pending"
+    assert "课程判定配置不完整" in turn.text
+    assert "不代表你的作答错误" in turn.text
     assert "/retry" in turn.text
 
 

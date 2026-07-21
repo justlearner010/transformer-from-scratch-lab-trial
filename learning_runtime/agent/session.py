@@ -11,6 +11,7 @@ from learning_runtime.runtime import LearningRuntime
 from learning_runtime.schemas import GateStatus
 from learning_runtime.verification.protocol import Verifier, VerificationProviderError
 from learning_runtime.verification.registry import EvaluationConflictError
+from learning_runtime.verification.rubric import RubricError
 from learning_runtime.verification.validator import VerificationOutputError
 
 
@@ -98,6 +99,12 @@ class AgentSession:
             )
         try:
             receipt = self.runtime.evaluate_current(self.verifier)
+        except RubricError:
+            return AgentTurn(
+                "课程判定配置不完整，不代表你的作答错误。\n"
+                "本次证据已保留，维护者修复后输入 /retry；"
+                "请不要重复提交或修改答案。"
+            )
         except VerificationOutputError:
             return AgentTurn(
                 "这次没有得到可用的判定结果，不代表你的作答错误。\n"

@@ -25,7 +25,7 @@ from learning_runtime.verification.models import (
 )
 from learning_runtime.verification.protocol import Verifier, VerificationProviderError
 from learning_runtime.verification.registry import EvaluationConflictError, EvaluationRegistry
-from learning_runtime.verification.rubric import load_rubric
+from learning_runtime.verification.rubric import RubricError, load_rubric
 from learning_runtime.verification.service import StableVerificationService
 from learning_runtime.verification.validator import VerificationOutputError
 
@@ -194,7 +194,6 @@ class LearningRuntime:
             )
         manifest = self._manifest(state.phase_id)
         gate = manifest.gate(state.current_gate)
-        rubric = load_rubric(self.repo_root, gate)
         artifact_event = next(
             (
                 event
@@ -222,6 +221,16 @@ class LearningRuntime:
             attachments.append(
                 VerificationAttachment(path.as_posix(), content_hash, content)
             )
+        try:
+            rubric = load_rubric(self.repo_root, gate)
+        except RubricError as error:
+            self._record_configuration_failure(
+                gate_id=gate.gate_id,
+                evidence_id=str(artifact_event.payload["evidence_id"]),
+                answer_hash=str(observation["content_hash"]),
+                error=error,
+            )
+            raise
         request = VerificationRequest(
             course_id=manifest.course_id,
             gate_id=gate.gate_id,
@@ -275,6 +284,27 @@ class LearningRuntime:
             transition.evidence_refs,
         )
         return EvaluationReceipt(self.get_state(), record, decision)
+
+    def _record_configuration_failure(
+        self,
+        *,
+        gate_id: str,
+        evidence_id: str,
+        answer_hash: str,
+        error: RubricError,
+    ) -> None:
+        self.ledger.append(
+            "verification_failed",
+            {
+                "gate_id": gate_id,
+                "evidence_id": evidence_id,
+                "error_code": "verification_configuration_invalid",
+                "error_type": type(error).__name__,
+                "error_message": str(error),
+                "answer_hash": answer_hash,
+            },
+            (evidence_id,),
+        )
 
     @staticmethod
     def _assert_hash(content: bytes, expected: str) -> None:

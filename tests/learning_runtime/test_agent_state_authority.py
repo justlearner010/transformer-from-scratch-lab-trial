@@ -4,12 +4,14 @@ import re
 import subprocess
 
 import pytest
+import yaml
 
 from learning_runtime.runtime import LearningRuntime
 from learning_runtime.schemas import GateStatus
 from learning_runtime.storage.event_ledger import EventLedger
 from learning_runtime.verification.models import RawVerificationResponse
 from learning_runtime.verification.protocol import VerificationProviderError
+from learning_runtime.verification.rubric import RubricError
 from learning_runtime.verification.siliconflow import SiliconFlowResponseError
 from learning_runtime.verification.validator import VerificationOutputError
 
@@ -133,3 +135,22 @@ def test_provider_failure_is_logged_with_its_category(student_repo: Path) -> Non
     assert failure.event_type == "verification_failed"
     assert failure.payload["error_code"] == "verification_provider_unavailable"
     assert failure.payload["error_message"] == "provider timed out"
+
+
+def test_missing_rubric_after_submission_is_logged_without_state_change(
+    student_repo: Path,
+) -> None:
+    runtime = prepare(student_repo)
+    rubric_path = student_repo / "course-manifests/rubrics/week-01.yaml"
+    rubric_path.write_text(
+        yaml.safe_dump({"rubrics": []}, allow_unicode=True), encoding="utf-8"
+    )
+
+    with pytest.raises(RubricError, match="rubric gate mismatch"):
+        runtime.evaluate_current(PayloadVerifier(passed_payload()))
+
+    assert runtime.get_state().gate_status is GateStatus.EVIDENCE_PENDING
+    failure = runtime.ledger.read()[-1]
+    assert failure.event_type == "verification_failed"
+    assert failure.payload["error_code"] == "verification_configuration_invalid"
+    assert failure.payload["gate_id"] == "week-01-gate-0"
