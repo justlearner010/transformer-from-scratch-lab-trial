@@ -267,12 +267,12 @@ def load_manifest(path: Path, repo_root: Path) -> CourseManifest:
             )
         )
 
-        if gates[-1].rubric_ref:
-            _validate_path(repo_root, gates[-1].rubric_ref)
-        if bool(gates[-1].rubric_ref) != (gates[-1].rubric_version is not None):
+        gate = gates[-1]
+        if not gate.rubric_ref or gate.rubric_version is None:
             raise ManifestError(
-                f"{gate_id} must define rubric_ref and rubric_version together"
+                f"{gate.gate_id} must define rubric_ref and rubric_version"
             )
+        _validate_path(repo_root, gate.rubric_ref)
 
     gate_ids = {gate.gate_id for gate in gates}
     for gate in gates:

@@ -127,6 +127,8 @@ gates:
     pass_rule: all-required
     rollback_target: week-01-gate-0
     escalation_conditions: [解释与 shape 证据冲突]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-01.md
       required_sections: [预测, 判断依据, 提交自检]
@@ -147,6 +149,8 @@ gates:
     pass_rule: all-required
     rollback_target: week-01-gate-1
     escalation_conditions: [转置反例无法区分假设]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-02.md
       required_sections: [计算或反例, 结论, 提交自检]
@@ -172,6 +176,8 @@ gates:
     pass_rule: all-required
     rollback_target: week-01-gate-2
     escalation_conditions: [数值结果与解释冲突, verifier 不可用]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-03.md
       required_sections: [预测, 实验结果, 差异与诊断, 提交自检]
@@ -192,6 +198,8 @@ gates:
     pass_rule: all-required
     rollback_target: week-01-gate-3
     escalation_conditions: [预测与实验使用不同输入]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-04.md
       required_sections: [预测, 验证结果, 职责解释, 提交自检]
@@ -200,26 +208,28 @@ gates:
   - gate_id: week-01-gate-5
     knowledge_node_ids: [single-head-attention]
     task_layer: T3
-    action: 按函数契约完成三个公开接口，并提交公开测试与 grader 分类结果。
-    checks: [softmax, project_qkv, scaled_dot_product_attention]
+    action: 按函数契约完成三个公开接口，运行公开 smoke test，并记录真实结果与实现自检。
+    checks: [softmax, project_qkv, scaled_dot_product_attention, 公开 smoke test 结果]
     required_evidence:
       - criterion_id: public-tests-pass
         type: constrained-implementation
         artifact_ref: labs/week-01/tests/test_week_01_smoke.py
         priority: P0
         independent: true
-      - criterion_id: grader-result-recorded
+      - criterion_id: public-test-result-recorded
         type: grader-result
-        artifact_ref: labs/week-01/run_grade.py
+        artifact_ref: labs/week-01/tests/test_week_01_smoke.py
         priority: P0
         independent: true
-    verifier: public-test-and-grader
+    verifier: rubric
     pass_rule: all-required
     rollback_target: week-01-gate-4
-    escalation_conditions: [grader 不可用, 命令异常退出]
+    escalation_conditions: [公开测试结果缺失, 命令异常退出]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-05.md
-      required_sections: [测试结果, grader 结果, 提交自检]
+      required_sections: [测试结果, 实现自检, 提交自检]
       attachment_policy: optional
 
   - gate_id: week-01-gate-6
@@ -242,6 +252,8 @@ gates:
     pass_rule: all-required-and-separate-submission
     rollback_target: week-01-gate-5
     escalation_conditions: [迁移产物复制 Lab, 证据版本冲突]
+    rubric_ref: course-manifests/rubrics/week-01.yaml
+    rubric_version: 1
     submission:
       artifact_path: homework_answer/week-01/gate-06.md
       required_sections: [失败现象, 根因, 修复验证, 迁移证据, 提交自检]

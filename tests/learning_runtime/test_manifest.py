@@ -5,6 +5,7 @@ import pytest
 import yaml
 
 from learning_runtime.manifest import ManifestError, load_manifest
+from learning_runtime.verification.rubric import load_rubric
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -137,3 +138,20 @@ def test_knowledge_node_requires_a_published_learning_contract(tmp_path: Path) -
 
     with pytest.raises(ManifestError, match="primary_type"):
         load_manifest(write_manifest(tmp_path, raw), ROOT)
+
+
+def test_every_gate_requires_a_rubric_reference(tmp_path: Path) -> None:
+    raw = load_raw_manifest()
+    raw["gates"][1].pop("rubric_ref", None)
+    raw["gates"][1].pop("rubric_version", None)
+
+    with pytest.raises(ManifestError, match="week-01-gate-1.*rubric"):
+        load_manifest(write_manifest(tmp_path, raw), ROOT)
+
+
+def test_all_week_one_gates_load_matching_versioned_rubrics() -> None:
+    manifest = load_manifest(MANIFEST_PATH, ROOT)
+
+    assert [load_rubric(ROOT, gate).gate_id for gate in manifest.gates] == [
+        gate.gate_id for gate in manifest.gates
+    ]

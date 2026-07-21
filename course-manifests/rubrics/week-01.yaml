@@ -35,3 +35,230 @@ rubrics:
           - 缺少关键 shape
           - 没有解释 K.T
         allowed_failure_modes: [reinforce, diagnose]
+
+  - rubric_id: week-01-gate-1-rubric
+    version: 1
+    gate_id: week-01-gate-1
+    criteria:
+      - criterion_id: qkv-roles-explained
+        standard: 学生必须预测仅改变 V 时哪些中间量保持不变，并说明 Q、K 用于匹配、V 用于读取内容。
+        reference_answer: >-
+          在 Q 与 K 不变时，只改 V 不会改变 Q、K、scores 或 weights；output 可以改变，
+          因为 weights 用于从 V 读取内容。Q 和 K 决定匹配，V 提供被读取的特征。
+        reference_facts:
+          - fact_id: qk-and-weights-unchanged
+            expected: 仅改变 V 时，Q、K、scores 和 weights 保持不变。
+            required: true
+          - fact_id: output-may-change-with-v
+            expected: output 可以改变，因为它由 weights 对 V 的读取得到。
+            required: true
+          - fact_id: qkv-role-boundary
+            expected: Q/K 负责匹配，V 负责提供被读取的内容。
+            required: true
+        passed_when:
+          - 预测与职责解释一致
+          - 明确区分匹配过程和内容读取过程
+        failed_when:
+          - 认为改 V 会改变 Q、K、scores 或 weights
+          - 把 V 解释为用于计算匹配分数
+        insufficient_when:
+          - 只罗列符号，没有预测哪些量改变
+          - 没有说明 output 与 V 的关系
+        allowed_failure_modes: [diagnose]
+
+  - rubric_id: week-01-gate-2-rubric
+    version: 1
+    gate_id: week-01-gate-2
+    criteria:
+      - criterion_id: score-semantics
+        standard: 学生必须解释 scores 的行列语义、K.T 的必要性，并给出一个省略转置的具体反例。
+        reference_answer: >-
+          scores[i,j] 比较第 i 个 query 与第 j 个 key。K.T 让 query/key 的特征维度可以点积，
+          从而保留“每个 query 对所有 key”的矩阵布局；反例必须指出省略转置后的维度或语义问题。
+        reference_facts:
+          - fact_id: score-index-semantics
+            expected: scores[i,j] 表示第 i 个 query 与第 j 个 key 的匹配分数。
+            required: true
+          - fact_id: transpose-enables-feature-dot-product
+            expected: K.T 让 Q 与 K 沿特征维度进行点积并形成 query 对 key 的分数矩阵。
+            required: true
+          - fact_id: concrete-no-transpose-counterexample
+            expected: 给出一个具体的省略 K.T 后维度不匹配或行列语义错误的反例。
+            required: true
+        passed_when:
+          - 行列语义、转置理由和反例相互一致
+        failed_when:
+          - 把 scores 的一行或一列解释为 value
+          - 反例不能区分转置前后的维度或语义
+        insufficient_when:
+          - 没有反例
+          - 只写公式，没有解释索引含义
+        allowed_failure_modes: [reinforce]
+
+  - rubric_id: week-01-gate-3-rubric
+    version: 1
+    gate_id: week-01-gate-3
+    criteria:
+      - criterion_id: stable-softmax-finite-output
+        standard: 学生必须说明极端 score 下如何保持 softmax 数值有限，并报告最小验证结果。
+        reference_answer: >-
+          对每一行 score 先减去该行最大值再指数化，不改变 softmax 分布，
+          但能避免大正数直接指数化导致非有限结果；验证应说明输出有限。
+        reference_facts:
+          - fact_id: subtract-row-maximum
+            expected: 在指数化前减去同一行的最大 score。
+            required: true
+          - fact_id: stable-output-is-finite
+            expected: 极端输入的验证结果表明输出不含 NaN 或 Inf。
+            required: true
+        passed_when:
+          - 稳定化步骤与有限输出证据一致
+        failed_when:
+          - 声称减最大值改变了同一行的 softmax 相对分布
+          - 极端值结果非有限却仍判为通过
+        insufficient_when:
+          - 没有极端值验证或没有说明输出性质
+        allowed_failure_modes: [reinforce]
+      - criterion_id: row-sums-equal-one
+        standard: 学生必须预测并验证每个 query 对 keys 的 weights 是一行和为一的分布。
+        reference_answer: >-
+          softmax 应沿 key 轴（二维输入的最后一维）归一化；每个 query 对所有 key 的权重和为一。
+        reference_facts:
+          - fact_id: normalize-over-key-axis
+            expected: 归一化沿每个 query 对应的 key 轴，即最后一维进行。
+            required: true
+          - fact_id: every-query-row-sums-one
+            expected: 每一行 weights 的和为一。
+            required: true
+        passed_when:
+          - axis 选择和行和验证相互一致
+        failed_when:
+          - 沿 query 轴归一化却声称每个 query 在竞争 keys
+          - 行和不是一仍声称是有效 weights
+        insufficient_when:
+          - 未报告 axis 或未记录行和观察
+        allowed_failure_modes: [reinforce]
+
+  - rubric_id: week-01-gate-4-rubric
+    version: 1
+    gate_id: week-01-gate-4
+    criteria:
+      - criterion_id: value-read-prediction
+        standard: 学生必须预测仅改变 V 的一行时哪些量不变、output 为什么可能改变，并记录验证。
+        reference_answer: >-
+          Q、K、scores 和 weights 不依赖 V，所以保持不变；output 是 weights 对 V 的加权读取，
+          因此可能改变。预测和验证必须使用同一组输入变化。
+        reference_facts:
+          - fact_id: matching-values-unchanged
+            expected: 只改 V 时，Q、K、scores 和 weights 保持不变。
+            required: true
+          - fact_id: output-reads-values
+            expected: output 可以改变，因为 weights 对 V 进行加权读取。
+            required: true
+          - fact_id: same-change-predicted-and-verified
+            expected: 预测与验证针对同一行 V 的同一次变化。
+            required: true
+        passed_when:
+          - 预测、验证和职责解释使用同一变化并彼此一致
+        failed_when:
+          - 认为 V 参与 score 计算
+          - 预测和验证换用了不同输入
+        insufficient_when:
+          - 缺少预测、观察结果或职责解释之一
+        allowed_failure_modes: [diagnose]
+
+  - rubric_id: week-01-gate-5-rubric
+    version: 1
+    gate_id: week-01-gate-5
+    criteria:
+      - criterion_id: public-tests-pass
+        standard: 学生必须记录已对当前实现运行公开 smoke test 的命令和通过结果。
+        reference_answer: >-
+          作答应给出公开 smoke test 的实际命令与通过摘要，并说明测试覆盖三个公开接口。
+          它只构成学习证据记录，不等同于隐藏评分或防作弊证明。
+        reference_facts:
+          - fact_id: public-test-command-recorded
+            expected: 记录运行 labs/week-01/tests/test_week_01_smoke.py 的公开测试命令。
+            required: true
+          - fact_id: public-test-passing-summary
+            expected: 记录该公开测试的真实通过摘要。
+            required: true
+        passed_when:
+          - 命令、通过摘要和当前三个公开接口相一致
+        failed_when:
+          - 记录的公开测试失败
+          - 以不存在的隐藏 grader 结果替代公开测试记录
+        insufficient_when:
+          - 缺少命令或缺少实际结果摘要
+        allowed_failure_modes: [diagnose]
+      - criterion_id: public-test-result-recorded
+        standard: 学生必须说明公开测试结果的范围，并完成不夸大验证能力的实现自检。
+        reference_answer: >-
+          学生应说明公开 smoke test 验证了哪些公开接口，并自检实现没有把未验证结果当作隐藏评分；
+          不得声称当前仓库已配置隐藏 grader。
+        reference_facts:
+          - fact_id: implementation-self-check
+            expected: 说明三个公开接口已按函数契约实现，并说明公开测试的覆盖范围。
+            required: true
+          - fact_id: no-hidden-grader-claim
+            expected: 不把当前未配置的隐藏 grader 描述为通过证据。
+            required: true
+        passed_when:
+          - 自检与公开测试范围一致且不夸大结论
+        failed_when:
+          - 把隐藏 grader 的不存在状态说成已通过
+          - 自检与记录的测试结果冲突
+        insufficient_when:
+          - 没有实现自检或没有说明公开测试范围
+        allowed_failure_modes: [diagnose]
+
+  - rubric_id: week-01-gate-6-rubric
+    version: 1
+    gate_id: week-01-gate-6
+    criteria:
+      - criterion_id: failure-explained
+        standard: 学生必须用一次真实失败建立现象、违反契约、根因、修复和回归验证的链条。
+        reference_answer: >-
+          失败记录应能复现，指出 Gate 1–5 中被违反的一个契约，提出根因并说明修复后重新运行了
+          原失败检查及相关消费者检查。
+        reference_facts:
+          - fact_id: reproducible-observation
+            expected: 给出真实失败现象与最小复现命令或输入。
+            required: true
+          - fact_id: violated-contract-and-root-cause
+            expected: 将现象对应到一个被违反的契约，并给出根因。
+            required: true
+          - fact_id: repair-and-regression
+            expected: 记录修复以及原失败检查和相关检查的回归结果。
+            required: true
+        passed_when:
+          - 现象、根因、修复和回归结果形成可追踪链条
+        failed_when:
+          - 只有现象描述，没有契约或根因
+          - 修复后没有回归验证
+        insufficient_when:
+          - 没有真实复现证据或没有修复验证
+        allowed_failure_modes: [diagnose]
+      - criterion_id: inspector-transfer
+        standard: 学生必须以公共接口完成 inspector 迁移，并先预测后验证两项观察。
+        reference_answer: >-
+          inspector 应调用已公开的接口而不是复制 Lab 内部实现；至少记录两个预测及其观察结果，
+          其中包含 query-key 关注关系和只改 V 后的变化判断。
+        reference_facts:
+          - fact_id: two-predictions-and-observations
+            expected: 记录至少两个预测及各自观察结果。
+            required: true
+          - fact_id: public-interface-reuse
+            expected: 说明 inspector 复用公开接口，而不是复制 Lab 内部实现。
+            required: true
+          - fact_id: value-change-transfer
+            expected: 至少一个预测涉及只改 V 后匹配量与 output 的变化关系。
+            required: true
+        passed_when:
+          - 预测、观察和接口复用说明一致
+        failed_when:
+          - 复制 Lab 内部实现却声称完成迁移
+          - 没有观察结果支撑预测
+        insufficient_when:
+          - 少于两项预测或没有接口复用说明
+        allowed_failure_modes: [diagnose]
