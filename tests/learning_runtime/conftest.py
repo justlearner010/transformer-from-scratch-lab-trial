@@ -32,6 +32,8 @@ def student_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         if not raw_path:
             continue
         relative = Path(raw_path.decode())
+        if relative.is_relative_to(Path("homework_answer/week-01")):
+            continue
         destination = repo / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / relative, destination)
