@@ -1,6 +1,9 @@
 import argparse
 from collections.abc import Sequence
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
 from learning_runtime.agent.presenter import DeterministicPresenter, SafePresenter
@@ -9,6 +12,7 @@ from learning_runtime.agent.session import AgentSession
 from learning_runtime.agent.siliconflow import SiliconFlowPresenter
 from learning_runtime.env import load_project_env
 from learning_runtime.manifest import ManifestError
+from learning_runtime.onboarding import inspect_readiness
 from learning_runtime.runtime import LearningRuntime, SubmissionReceipt
 from learning_runtime.schemas import ActionContract, LearnerState
 from learning_runtime.storage.event_ledger import LedgerCorruptionError
@@ -51,6 +55,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     resume = commands.add_parser("resume", help="从事件账本恢复状态")
     _add_runtime_dir(resume)
+
+    commands.add_parser("doctor", help="检查外部学习环境")
 
     agent = commands.add_parser("agent", help="启动稳定学习 Agent")
     agent.add_argument("phase")
@@ -127,10 +133,38 @@ def _render_submission(receipt: SubmissionReceipt) -> None:
     _render_state(receipt.state)
 
 
+def _doctor_command_runner(program: str, option: str) -> tuple[int, str]:
+    try:
+        completed = subprocess.run(
+            [program, option],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        return 127, ""
+    return completed.returncode, completed.stdout.strip()
+
+
+def _run_doctor() -> int:
+    load_project_env(REPO_ROOT)
+    report = inspect_readiness(
+        REPO_ROOT,
+        environment=os.environ,
+        command_runner=_doctor_command_runner,
+        python_version=sys.version_info[:3],
+        uv_path=shutil.which("uv"),
+    )
+    print(report.render())
+    return 0 if report.ready else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    runtime = LearningRuntime(REPO_ROOT, args.runtime_dir)
     try:
+        if args.command == "doctor":
+            return _run_doctor()
+        runtime = LearningRuntime(REPO_ROOT, args.runtime_dir)
         if args.command == "agent":
             return run_agent_loop(build_agent_session(runtime), args.phase)
         if args.command == "start":

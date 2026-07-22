@@ -1,9 +1,11 @@
 import pytest
 from pathlib import Path
 
+from learning_runtime import cli
 from learning_runtime.agent.models import AgentTurn
 from learning_runtime.cli import build_parser, run_agent_loop
 from learning_runtime.env import load_project_env
+from learning_runtime.onboarding import CheckStatus, ReadinessCheck, ReadinessReport
 
 
 @pytest.mark.parametrize(
@@ -44,6 +46,57 @@ def test_cli_exposes_agent_phase():
     args = build_parser().parse_args(["agent", "week-01"])
     assert args.command == "agent"
     assert args.phase == "week-01"
+
+
+def test_cli_exposes_doctor_command() -> None:
+    assert build_parser().parse_args(["doctor"]).command == "doctor"
+
+
+def test_doctor_prints_start_command_and_returns_zero_when_ready(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(
+        cli,
+        "inspect_readiness",
+        lambda *_args, **_kwargs: ReadinessReport(
+            (
+                ReadinessCheck(
+                    "provider-key",
+                    "AI 判定密钥",
+                    CheckStatus.READY,
+                    "已配置",
+                ),
+            )
+        ),
+    )
+
+    assert cli.main(["doctor"]) == 0
+    assert "uv run learning-os agent week-01" in capsys.readouterr().out
+
+
+def test_doctor_returns_one_for_setup_action(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(
+        cli,
+        "inspect_readiness",
+        lambda *_args, **_kwargs: ReadinessReport(
+            (
+                ReadinessCheck(
+                    "provider-key",
+                    "AI 判定密钥",
+                    CheckStatus.ACTION_REQUIRED,
+                    "未配置",
+                    "复制 .env.example 为 .env",
+                ),
+            )
+        ),
+    )
+
+    assert cli.main(["doctor"]) == 1
+    assert "SILICONFLOW_API_KEY=" not in capsys.readouterr().out
 
 
 def test_run_agent_exits_on_quit():
