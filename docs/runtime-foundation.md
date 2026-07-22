@@ -31,10 +31,14 @@ LearnerState                    从 Ledger 重放得到的缓存视图
 
 ```bash
 uv sync --group dev
-learning week-01
+uv run learning-os doctor
+uv run learning-os agent week-01
 ```
 
-Agent 自动新建或恢复 session。完成它显示的作答文件后，由学生本人执行：
+`doctor` 只检查本地课程文件、Python、uv、Git 和 Provider Key 是否齐备，不会
+输出、保存或上传 Key。Agent 启动前会从本地 `.env` 读取缺失的 Provider 配置；
+`.env` 始终被 Git 忽略且不会进入 Ledger。Agent 自动新建或恢复 session。完成它
+显示的作答文件后，由学生本人执行：
 
 ```bash
 git add homework_answer/week-01/gate-00.md

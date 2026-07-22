@@ -6,6 +6,8 @@
 能力：面对一个 Transformer 组件，能说清它接收什么、计算什么、输出什么、
 为什么需要它，并在实现失败时定位问题。
 
+第一次作为外部学习者试用，请从[外部试用手册](EXTERNAL_TRIAL.md)开始。
+
 ## 从这里开始
 
 请先打开[学习入口](学习入口.md)。它会把当前 Week、材料、作答区与 Agent
@@ -76,10 +78,12 @@ uv run python labs/week-01/run_grade.py
 如果你希望把学习过程变成可恢复的主动练习闭环，直接运行：
 
 ```bash
-learning week-01
+uv run learning-os doctor
+uv run learning-os agent week-01
 ```
 
-`learning` 是本机配置好的学习入口；它会自动进入课程目录并启动对应周的 Agent。
+第一条命令检查课程文件、Python、uv、Git 与本地 AI Key 配置；通过后第二条命令
+启动对应周的 Agent。
 
 无需创建或切换分支。首次启动时，系统会在
 `homework_answer/week-01/` 放好 Gate 0–6 的独立作答模板；每份模板只写明
